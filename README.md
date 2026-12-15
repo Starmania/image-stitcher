@@ -89,11 +89,6 @@ rationale are in `wasm/src/params.rs` and next to the code that uses them.
 
 - Plain JavaScript modules with JSDoc where a type is not obvious; Rust 2021 with `clippy -D
 warnings`. Prettier (100 columns, single quotes) and rustfmt decide formatting.
-- Every file starts with a comment saying what it is for. Comments explain why, not what.
 - Names say what things are: `item` for a placed image, `image` for a library image,
   `verdict` for an alignment result, `pair` for two overlapping items, `section` for a part of
   an overlap that differs.
-- Modules stay small (about 300 lines at most) and do nothing when imported; `main.js` calls
-  each module's `init…()`.
-- Tuning numbers are named constants next to the code that uses them, with the reason.
-- Commit messages follow `<type>(<scope>): <summary>` with a body explaining why.
