@@ -673,16 +673,20 @@
     scheduleDiffs();
   }
   async function moveInOrder(it, delta) {
-    const i = state.items.indexOf(it), j = i + delta;
-    if (j < 0 || j >= state.items.length) return;
+    await moveTo(it, state.items.indexOf(it) + delta);
+  }
+  /** Move `it` to index `j`. Row and column modes re-chain and realign everything (one undo). */
+  async function moveTo(it, j) {
+    const i = state.items.indexOf(it);
+    if (i < 0 || j < 0 || j >= state.items.length || i === j) return;
+    const before = snap();
+    state.items.splice(i, 1);
+    state.items.splice(j, 0, it);
     if (!isChain()) {
-      pushState();
-      [state.items[i], state.items[j]] = [state.items[j], state.items[i]];
+      pushEntry({ type: 'state', data: before });
       render(); scheduleDiffs();
       return;
     }
-    const before = snap();
-    [state.items[i], state.items[j]] = [state.items[j], state.items[i]];
     await realignAll(before);
   }
 
@@ -742,21 +746,70 @@
     if (!it.match) return '';
     return it.match.ratio == null ? 'no match' : `${Math.round(it.match.ratio * 100)}%`;
   };
+  /* Layers list: first to last in Row and Column modes, top to bottom of the stack in Free mode.
+   * Reorder by dragging a row's handle (mouse or touch) or with its arrows; up in the list is
+   * always up on screen. */
   function renderLayers() {
     const ol = $('#layers');
+    $('#layersHint').hidden = state.items.length < 2;
     if (!state.items.length) { ol.replaceChildren(h('p', { class: 'empty-list', text: 'Placed images show up here, first to last.' })); return; }
-    const list = state.items.map((it, i) => {
+    const n = state.items.length, free = state.mode === 'free';
+    const shown = free ? state.items.slice().reverse() : state.items.slice();
+    ol.replaceChildren(...shown.map((it, d) => {
       const im = img(it);
       const mt = matchText(it);
-      const row = h('button', { class: 'row' + (it.id === state.sel ? ' is-sel' : ''), title: im.name },
-        h('span', { class: 'num', text: String(i + 1) }),
+      const select_ = h('button', { class: 'row' + (it.id === state.sel ? ' is-sel' : ''), title: im.name, onclick: () => select(it.id) },
+        h('span', { class: 'num', text: String(state.items.indexOf(it) + 1) }),
         h('img', { class: 'mini', src: im.url, alt: '' }),
         h('span', { class: 'name', text: im.name }),
         mt ? h('span', { class: 'badge' + (it.match.ratio == null ? ' bad' : ''), text: mt, title: it.match.ratio == null ? 'No overlap found; placed next to the previous image' : 'How well the overlap matches' }) : null);
-      row.addEventListener('click', () => select(it.id));
-      return h('li', {}, row);
-    });
-    ol.replaceChildren(...(state.mode === 'free' ? list.reverse() : list));
+      const handle = h('span', { class: 'handle', title: 'Drag to change the order', 'aria-hidden': 'true',
+        html: '<svg viewBox="0 0 20 20"><path d="M5 6h10M5 10h10M5 14h10"/></svg>' });
+      handle.addEventListener('pointerdown', (e) => startLayerDrag(e, it));
+      const step = (dd) => moveToShown(it, d + dd);
+      return h('li', { class: 'layer', 'data-id': it.id }, handle, select_,
+        h('span', { class: 'arrows' },
+          h('button', { class: 'arrow', 'aria-label': `Move ${im.name} up`, title: 'Move up', disabled: d === 0, onclick: () => step(-1),
+            html: '<svg viewBox="0 0 20 20"><path d="m5 12 5-5 5 5"/></svg>' }),
+          h('button', { class: 'arrow', 'aria-label': `Move ${im.name} down`, title: 'Move down', disabled: d === n - 1, onclick: () => step(1),
+            html: '<svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg>' })));
+    }));
+  }
+  /** Put `it` at position `d` of the list as shown (Free mode shows the stack reversed). */
+  function moveToShown(it, d) {
+    const n = state.items.length;
+    if (d < 0 || d >= n) return;
+    moveTo(it, state.mode === 'free' ? n - 1 - d : d);
+  }
+  let layerDrag = null;
+  function startLayerDrag(e, it) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const ol = $('#layers');
+    const li = ol.querySelector(`[data-id="${it.id}"]`);
+    li.setPointerCapture?.(e.pointerId);
+    li.classList.add('dragging');
+    layerDrag = { it, li, target: null };
+    const move = (ev) => {
+      // Final position = number of other rows whose middle is above the pointer.
+      const rows = [...ol.querySelectorAll('li.layer')].filter((r) => r !== li);
+      let t = 0;
+      for (const r of rows) { const b = r.getBoundingClientRect(); if (ev.clientY > b.top + b.height / 2) t++; }
+      layerDrag.target = t;
+      rows.forEach((r, k) => { r.classList.toggle('drop-before', k === t); r.classList.toggle('drop-after', t === rows.length && k === rows.length - 1); });
+    };
+    const up = () => {
+      li.removeEventListener('pointermove', move);
+      li.removeEventListener('pointerup', up);
+      li.removeEventListener('pointercancel', up);
+      ol.querySelectorAll('li.layer').forEach((r) => r.classList.remove('drop-before', 'drop-after', 'dragging'));
+      const { target } = layerDrag;
+      layerDrag = null;
+      if (target != null) moveToShown(it, target);
+    };
+    li.addEventListener('pointermove', move);
+    li.addEventListener('pointerup', up);
+    li.addEventListener('pointercancel', up);
   }
 
   function redrawTile(itemId) {

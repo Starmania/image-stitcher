@@ -382,3 +382,24 @@ h2 { font-size: 15px; font-weight: 650; margin: 0; }
 }
 /* Touch: the preview scrolls; painting with Hide/Reveal takes the touch instead. */
 .stage.tool-hide, .stage.tool-reveal { touch-action: none; }
+
+/* ---------- layer rows: handle, select button, arrows ---------- */
+.layers .layer { display: flex; align-items: center; gap: 2px; border-radius: var(--r-sm); position: relative; }
+.layers .layer .row { flex: 1; min-width: 0; }
+.layers .handle { width: 26px; height: 34px; display: grid; place-items: center; cursor: grab; touch-action: none; color: var(--muted); flex: none; }
+.layers .handle svg, .layers .arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.layers .arrows { display: flex; flex: none; }
+.layers .arrow { width: 28px; height: 30px; border: 0; background: none; border-radius: var(--r-sm); cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+.layers .arrow:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }
+.layers .arrow:disabled { opacity: .3; cursor: default; }
+.layers .layer.dragging { opacity: .45; }
+.layers .layer.drop-before::before, .layers .layer.drop-after::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--tape); pointer-events: none;
+}
+.layers .layer.drop-before::before { top: -2px; }
+.layers .layer.drop-after::after { bottom: -2px; }
+.layers-hint { margin: -4px 0 8px; }
+@media (max-width: 720px) {
+  .layers .handle { width: 36px; height: 44px; }
+  .layers .arrow { width: 38px; height: 40px; }
+}
