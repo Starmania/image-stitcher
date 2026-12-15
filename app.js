@@ -148,7 +148,8 @@
       pending.clear();
     }
     try {
-      const src = `${SeamAlignCore.toString()}\nSeamAlignCore(self);`;
+      // The worker gets the core and the embedded WebAssembly module, nothing else.
+      const src = `var SEAM_WASM_B64 = ${JSON.stringify(SEAM_WASM_B64)};\n${SeamAlignCore.toString()}\nSeamAlignCore(self);`;
       worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       worker.onmessage = (e) => {
         const p = pending.get(e.data.id);
@@ -167,9 +168,9 @@
           worker.postMessage({ id, op, args }, transfer);
         });
       }
-      return new Promise((resolve, reject) => setTimeout(() => {
+      return core.ready.then(() => new Promise((resolve, reject) => setTimeout(() => {
         try { resolve(core[op](...args)); } catch (err) { reject(err); }
-      }, 0));
+      }, 0)));
     }
     function ensure(imageId) {
       if (!prepared.has(imageId)) {
