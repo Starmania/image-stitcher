@@ -129,8 +129,12 @@ export async function realignAll(before = null) {
   afterLayoutChange();
 }
 
-/** After a manual move: find the closest good match from where `item` was dropped. */
-export async function snapAfterMove(item) {
+/**
+ * After a manual move: find the closest good match from where `item` was dropped; returns
+ * whether one was found. Only `item` (and, in chain modes, the items after it) moves. With
+ * `reseam` false the cut is left to the caller and nothing changes when no match is found.
+ */
+export async function snapAfterMove(item, { reseam = true } = {}) {
   const index = state.items.indexOf(item);
   let ref = null;
   if (isChain()) {
@@ -145,19 +149,21 @@ export async function snapAfterMove(item) {
       }
     }
   }
-  if (!ref) return;
+  if (!ref) return false;
   const verdict = await busy(() =>
     alignLocal(ref, item, item.x - ref.x, item.y - ref.y, SNAP_RADIUS),
   ).catch(() => null);
   if (!verdict?.found) {
+    toast('No matching overlap near there. The image stays where you dropped it.');
+    if (!reseam) return false;
     item.match = { refId: ref.id, ratio: null };
     if (isChain()) applySeam(item, null, null);
-    toast('No matching overlap near there. The image stays where you dropped it.');
-    return;
+    return false;
   }
   moveBy(item, ref.x + verdict.dx - item.x, ref.y + verdict.dy - item.y);
   item.match = { refId: ref.id, ratio: verdict.ratio };
-  await autoSeam(item, ref, verdict);
+  if (reseam) await autoSeam(item, ref, verdict);
+  return true;
 }
 
 /** Search the whole overlap again for `item`, ignoring where it is now. */

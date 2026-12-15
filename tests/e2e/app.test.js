@@ -268,6 +268,21 @@ describe('seam view', () => {
     await page.close();
   });
 
+  test('Snap moves the lower image back to the match and leaves the upper one', async () => {
+    const page = await openSite();
+    await addScreenshots(page);
+    const before = await firstSeam(page);
+    await page.click('.seam-chip');
+    await page.click('.adj-btns[data-target=lower] .btn:nth-child(4)'); // lower ↓ 10 px
+    expect((await firstSeam(page)).offset).toBe(before.offset + 10);
+    await page.click('#adjSnap');
+    await page.waitForFunction(() => document.getElementById('busy').hidden);
+    // Back at the match, with the cut line at the same place on the upper image.
+    expect(await firstSeam(page)).toEqual(before);
+    await page.click('#adjBack');
+    await page.close();
+  });
+
   test('dragging moves the image on that side of the line', async () => {
     const page = await openSite();
     await addScreenshots(page);

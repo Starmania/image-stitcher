@@ -3,7 +3,8 @@
  *
  * The cut line stays at the centre of the view; the images slide under it. Drag the upper or
  * lower image (or use its buttons) to move it; the cut is wherever the two meet at the line.
- * Snap finds the nearest match. Done keeps everything as one undo step, Back puts it back.
+ * Snap moves the lower image to the nearest match, leaving the upper one in place. Done keeps
+ * everything as one undo step, Back puts it back.
  */
 import { renderRegion } from '../features/export.js';
 import { rebuildAllOverlays, scheduleDiffs } from '../features/differences.js';
@@ -43,11 +44,7 @@ export const isAdjustOpen = () => session !== null;
 export function initAdjust() {
   $('#adjDone').addEventListener('click', () => closeAdjust(true));
   $('#adjBack').addEventListener('click', () => closeAdjust(false));
-  $('#adjSnap').addEventListener('click', async () => {
-    if (!session) return;
-    await snapAfterMove(session.item);
-    draw();
-  });
+  $('#adjSnap').addEventListener('click', snap);
   window.addEventListener('resize', () => {
     if (session) draw();
   });
@@ -119,6 +116,18 @@ function move(target, delta, recordCut = true) {
   } else {
     moveBy(item, ...along(-delta));
   }
+  draw();
+}
+
+/**
+ * Move the lower image to the nearest match, leaving the upper one still on screen: the cut
+ * keeps its place relative to the upper image instead of being chosen again.
+ */
+async function snap() {
+  if (!session) return;
+  const { item } = session;
+  const cutBefore = seamWorld(item);
+  if (await snapAfterMove(item, { reseam: false })) moveCut(item, cutBefore - seamWorld(item));
   draw();
 }
 
