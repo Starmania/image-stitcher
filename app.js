@@ -124,6 +124,7 @@
   function undo() { const e = hist.past.pop(); if (!e) return; hist.future.push(applyEntry(e)); afterHistory(); }
   function redo() { const e = hist.future.pop(); if (!e) return; hist.past.push(applyEntry(e)); afterHistory(); }
   function afterHistory() {
+    saveSettings();
     if (state.sel && !itemById(state.sel)) state.sel = null;
     syncModeUI();
     render();
@@ -567,7 +568,7 @@
   const SEAM_FEATHER = 3;
   /** Hide the part of `it` before `pos` (rows for axis 'v', columns for 'h'), in its own pixels.
    *  pos null removes the automatic seam. Brush edits in the old seam area are reset. */
-  function applySeam(it, axis, pos) {
+  function applySeam(it, axis, pos, record = true) {
     const old = it.seam;
     if (!old && pos == null) return;
     const im = img(it), m = getMask(it);
@@ -576,7 +577,7 @@
     const reach = Math.min(len(axis || old.axis), Math.ceil(Math.max(old ? old.pos : 0, pos ?? 0) + SEAM_FEATHER + 1));
     const vert = (axis || old.axis) === 'v';
     const rect = vert ? { x: 0, y: 0, w: im.w, h: Math.max(1, reach) } : { x: 0, y: 0, w: Math.max(1, reach), h: im.h };
-    pushMaskEntry({ type: 'mask', itemId: it.id, rect, data: ctx.getImageData(rect.x, rect.y, rect.w, rect.h) });
+    if (record) pushMaskEntry({ type: 'mask', itemId: it.id, rect, data: ctx.getImageData(rect.x, rect.y, rect.w, rect.h) });
     ctx.save();
     if (old) {
       ctx.globalCompositeOperation = 'source-over';
@@ -688,8 +689,15 @@
   // ---------- zoom ----------
   const stage = $('#stage');
   const comp = $('#comp');
+  const narrow = () => window.matchMedia('(max-width: 720px)').matches;
   function fitZoom(b) {
-    const aw = Math.max(50, stage.clientWidth - 96), ah = Math.max(50, stage.clientHeight - 96);
+    const cs = getComputedStyle($('#stageInner'));
+    const padW = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const padH = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const aw = Math.max(50, stage.clientWidth - padW), ah = Math.max(50, stage.clientHeight - padH);
+    // On a phone the stitched result is the preview: fill the width and scroll along it.
+    if (narrow() && state.mode === 'column') return Math.min(aw / b.w, 1);
+    if (narrow() && state.mode === 'row') return Math.min(ah / b.h, 1);
     return Math.min(aw / b.w, ah / b.h, 1);
   }
   const currentZoom = (b) => (state.zoom === 'fit' ? fitZoom(b) : state.zoom);
@@ -782,6 +790,8 @@
   let overlayEl = null, cursorEl = null;
   function renderStage() {
     stage.classList.toggle('is-empty', !state.items.length);
+    stage.classList.toggle('gutter-v', isChain() && state.mode === 'column' && state.items.length > 1);
+    stage.classList.toggle('gutter-h', isChain() && state.mode === 'row' && state.items.length > 1);
     stage.classList.toggle('tool-hide', state.tool === 'hide');
     stage.classList.toggle('tool-reveal', state.tool === 'reveal');
     if (!state.items.length) {
@@ -815,6 +825,17 @@
     if (!overlayEl) overlayEl = h('canvas', { class: 'overlay' });
     if (!cursorEl) cursorEl = h('div', { class: 'brush-cursor' });
     comp.append(overlayEl, cursorEl);
+    comp.querySelectorAll('.seam-line, .seam-chip').forEach((el) => el.remove());
+    if (isChain()) {
+      const v = state.mode === 'column';
+      state.items.forEach((it, i) => {
+        if (i === 0) return;
+        const at = (seamWorld(it) - (v ? b.y0 : b.x0)) * z;
+        comp.append(h('div', { class: `seam-line ${v ? 'v' : 'h'}`, style: v ? { top: `${at}px` } : { left: `${at}px` } }),
+          h('button', { class: `seam-chip ${v ? 'v' : 'h'}`, style: v ? { top: `${at}px` } : { left: `${at}px` },
+            title: `Adjust the seam above ${img(it).name}`, onclick: () => openAdjust(it) }, 'Adjust'));
+      });
+    }
     drawOverlay();
     $('#zoomVal').textContent = state.zoom === 'fit' ? `Fit ${Math.round(z * 100)}%` : `${Math.round(z * 100)}%`;
   }
@@ -974,34 +995,180 @@
       }
     }
   }
-  function renderCanvas(format) {
-    const b = bbox(), s = state.out.scale;
+  /** Draw the composition's world rectangle `r` at `scale`, masks applied. Only the visible part
+   *  of each image is composited, so small views of large layouts stay cheap. */
+  function renderRegion(r, scale, solidBg) {
     const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(b.w * s));
-    c.height = Math.max(1, Math.round(b.h * s));
+    c.width = Math.max(1, Math.round(r.w * scale));
+    c.height = Math.max(1, Math.round(r.h * scale));
     const ctx = c.getContext('2d');
     if (!ctx) throw new Error('canvas');
     ctx.imageSmoothingQuality = 'high';
-    if (state.out.bg === 'color' || format === 'image/jpeg') {
-      ctx.fillStyle = state.out.bgColor;
-      ctx.fillRect(0, 0, c.width, c.height);
-    }
+    if (solidBg) { ctx.fillStyle = solidBg; ctx.fillRect(0, 0, c.width, c.height); }
     for (const it of state.items) {
       const im = img(it), m = masks.get(it.id);
-      let src = im.img;
+      const sx = Math.max(0, Math.floor(r.x - it.x)), sy = Math.max(0, Math.floor(r.y - it.y));
+      const ex = Math.min(im.w, Math.ceil(r.x + r.w - it.x)), ey = Math.min(im.h, Math.ceil(r.y + r.h - it.y));
+      if (ex <= sx || ey <= sy) continue;
+      const sw = ex - sx, sh = ey - sy;
+      let src = im.img, ox = sx, oy = sy;
       if (m) {
         const t = document.createElement('canvas');
-        t.width = im.w; t.height = im.h;
+        t.width = sw; t.height = sh;
         const tc = t.getContext('2d');
-        tc.drawImage(im.img, 0, 0);
+        tc.drawImage(im.img, sx, sy, sw, sh, 0, 0, sw, sh);
         tc.globalCompositeOperation = 'destination-in';
-        tc.drawImage(m, 0, 0);
-        src = t;
+        tc.drawImage(m, sx, sy, sw, sh, 0, 0, sw, sh);
+        src = t; ox = 0; oy = 0;
       }
-      ctx.drawImage(src, Math.round((it.x - b.x0) * s), Math.round((it.y - b.y0) * s), Math.round(im.w * s), Math.round(im.h * s));
+      ctx.drawImage(src, ox, oy, sw, sh, Math.round((it.x + sx - r.x) * scale), Math.round((it.y + sy - r.y) * scale), Math.round(sw * scale), Math.round(sh * scale));
     }
     return c;
   }
+  function renderCanvas(format) {
+    const b = bbox();
+    const solid = state.out.bg === 'color' || format === 'image/jpeg' ? state.out.bgColor : null;
+    return renderRegion({ x: b.x0, y: b.y0, w: b.w, h: b.h }, state.out.scale, solid);
+  }
+
+  // ---------- seam adjustment (row and column modes) ----------
+  /** Where the seam before `it` sits, in world coordinates along the chain axis. */
+  function seamWorld(it) {
+    const v = state.mode === 'column';
+    const pos = it.seam && it.seam.axis === (v ? 'v' : 'h') ? it.seam.pos : 0;
+    return v ? it.y + pos : it.x + pos;
+  }
+  const adj = { it: null, entries: null };
+  function openAdjust(it) {
+    if (!isChain() || state.items.indexOf(it) < 1) return;
+    const v = state.mode === 'column';
+    adj.it = it;
+    // Everything changed in this view (moves and the cut) becomes one undo step on Done.
+    adj.entries = [{ type: 'state', data: snap() }];
+    opEntries = adj.entries;
+    const steps = [-10, -1, 1, 10];
+    const arrow = (d) => (v ? (d < 0 ? '↑' : '↓') : (d < 0 ? '←' : '→'));
+    for (const box of document.querySelectorAll('.adj-btns')) {
+      const target = box.dataset.target;
+      box.replaceChildren(...steps.map((d) => h('button', { class: 'btn', onclick: () => nudge(target, d) }, `${arrow(d)} ${Math.abs(d)} px`)));
+    }
+    const i = state.items.indexOf(it);
+    $('#adjTitle').textContent = `Seam ${i} of ${state.items.length - 1}`;
+    $('#adjImageLabel').textContent = v ? 'Lower image' : 'Right image';
+    $('#adjust').hidden = false;
+    document.body.classList.remove('sheet-left', 'sheet-right');
+    requestAnimationFrame(drawAdjust);
+  }
+  function nudge(target, d, frozen = null, record = true) {
+    const it = adj.it, v = state.mode === 'column';
+    if (target === 'image') moveBy(it, v ? 0 : d, v ? d : 0);
+    else {
+      const im = img(it), axis = v ? 'v' : 'h';
+      const cur = it.seam && it.seam.axis === axis ? it.seam.pos : 0;
+      applySeam(it, axis, Math.max(0, Math.min(v ? im.h : im.w, cur + d)), record);
+    }
+    drawAdjust(frozen);
+  }
+  /** Draw the area around the seam. `frozen` keeps the previous framing (during a drag, so the
+   *  content stays under the finger); otherwise the view centres on the cut. */
+  function drawAdjust(frozen = null) {
+    const it = adj.it;
+    if (!it) return;
+    const v = state.mode === 'column', b = bbox();
+    const viewEl = $('#adjView'), cv = $('#adjCanvas');
+    const W = viewEl.clientWidth, H = viewEl.clientHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const s = frozen ? frozen.s : v ? W / b.w : H / b.h;
+    const at = seamWorld(it);
+    let r;
+    if (frozen) r = frozen.r;
+    else if (v) {
+      const wh = Math.min(b.h, H / s);
+      const y = Math.max(b.y0, Math.min(b.y1 - wh, at - wh / 2));
+      r = { x: b.x0, y, w: b.w, h: wh };
+    } else {
+      const ww = Math.min(b.w, W / s);
+      const x = Math.max(b.x0, Math.min(b.x1 - ww, at - ww / 2));
+      r = { x, y: b.y0, w: ww, h: b.h };
+    }
+    const out = renderRegion(r, s * dpr, null);
+    cv.width = out.width; cv.height = out.height;
+    cv.style.width = `${out.width / dpr}px`; cv.style.height = `${out.height / dpr}px`;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(out, 0, 0);
+    // The cut, drawn as a thin line so the content on both sides stays readable.
+    ctx.strokeStyle = 'rgba(243,200,67,.95)';
+    ctx.lineWidth = Math.max(1, dpr);
+    ctx.setLineDash([8 * dpr, 6 * dpr]);
+    ctx.beginPath();
+    const p = (at - (v ? r.y : r.x)) * s * dpr;
+    if (v) { ctx.moveTo(0, p); ctx.lineTo(cv.width, p); } else { ctx.moveTo(p, 0); ctx.lineTo(p, cv.height); }
+    ctx.stroke();
+    adj.frame = { r, s, cut: p / dpr };
+    const prev = state.items[state.items.indexOf(it) - 1];
+    const ov = overlapRect(prev, it);
+    const overlap = ov ? (v ? ov.y1 - ov.y0 : ov.x1 - ov.x0) : 0;
+    const cut = it.seam ? it.seam.pos : 0;
+    const n = state.items.indexOf(it) + 1;
+    $('#adjInfo').textContent = overlap ? `Overlap ${overlap} px, cut ${cut} px into image ${n}` : `Images ${n - 1} and ${n} do not overlap.`;
+  }
+  function closeAdjust(keep) {
+    const entries = adj.entries;
+    opEntries = null;
+    $('#adjust').hidden = true;
+    adj.it = null; adj.entries = null;
+    if (!entries) return;
+    if (keep) {
+      if (entries.length > 1 || entries[0].data !== snap()) pushEntry(entries.length === 1 ? entries[0] : { type: 'group', entries });
+    } else applyEntry({ type: 'group', entries });   // cancel: put everything back
+    normalizePositions();
+    render();
+    rebuildAllOverlays();
+    scheduleDiffs();
+  }
+  // Dragging in the seam view: near the cut line it moves the cut, elsewhere the lower (right)
+  // image with the ones after it. The framing is frozen while dragging.
+  {
+    const cv = $('#adjCanvas');
+    let drag = null;
+    const along = (e) => {
+      const rc = cv.getBoundingClientRect();
+      return state.mode === 'column' ? e.clientY - rc.top : e.clientX - rc.left;
+    };
+    const nearCut = (e) => adj.frame && Math.abs(along(e) - adj.frame.cut) < 22;
+    cv.addEventListener('pointerdown', (e) => {
+      if (!adj.it || !adj.frame) return;
+      e.preventDefault();
+      drag = { target: nearCut(e) ? 'cut' : 'image', start: along(e), applied: 0, frame: adj.frame };
+      if (drag.target === 'cut') {
+        // One undo snapshot of the mask for the whole drag, not one per pixel step.
+        const m = getMask(adj.it);
+        pushMaskEntry({ type: 'mask', itemId: adj.it.id, rect: { x: 0, y: 0, w: m.width, h: m.height },
+          data: m.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, m.width, m.height) });
+      }
+      cv.setPointerCapture(e.pointerId);
+      cv.classList.add('dragging');
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!drag) { cv.style.cursor = !adj.frame ? '' : nearCut(e) ? (state.mode === 'column' ? 'row-resize' : 'col-resize') : 'grab'; return; }
+      const d = Math.round((along(e) - drag.start) / drag.frame.s);
+      if (d === drag.applied) return;
+      nudge(drag.target, d - drag.applied, drag.frame, false);
+      drag.applied = d;
+    });
+    const end = () => { if (!drag) return; drag = null; cv.classList.remove('dragging'); drawAdjust(); };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+  }
+  $('#adjDone').addEventListener('click', () => closeAdjust(true));
+  $('#adjBack').addEventListener('click', () => closeAdjust(false));
+  $('#adjSnap').addEventListener('click', async () => {
+    if (!adj.it) return;
+    await snapAfterMove(adj.it);
+    drawAdjust();
+  });
+  window.addEventListener('resize', () => { if (adj.it) drawAdjust(); });
+
   const toBlob = (c, type, q) => new Promise((res) => c.toBlob(res, type, q));
   const fmtBytes = (n) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`);
   async function exportImage() {
@@ -1061,7 +1228,7 @@
   }
 
   stage.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !view || e.target.closest('.empty-card')) return;
+    if (e.button !== 0 || !view || e.target.closest('.empty-card, .seam-chip')) return;
     const pt = worldPoint(e);
     if (state.tool !== 'move') {
       let it = state.sel ? itemById(state.sel) : null;
@@ -1081,14 +1248,16 @@
     const it = tileEl ? itemById(tileEl.dataset.id) : null;
     if (!it) { select(null); return; }
     const list = isChain() ? state.items.slice(state.items.indexOf(it)) : [it];
-    dragging = { it, list, orig: list.map((o) => ({ x: o.x, y: o.y })), sx: e.clientX, sy: e.clientY, pt, moved: false };
-    stage.setPointerCapture(e.pointerId);
+    // On touch screens a finger scrolls the preview; a tap selects. Seams are adjusted with buttons.
+    const touch = e.pointerType === 'touch';
+    dragging = { it, list, orig: list.map((o) => ({ x: o.x, y: o.y })), sx: e.clientX, sy: e.clientY, pt, moved: false, touch };
+    if (!touch) stage.setPointerCapture(e.pointerId);
   });
 
   stage.addEventListener('pointermove', (e) => {
     updateCursor(e);
     if (stroke) { brushTo(...Object.values(worldPoint(e))); return; }
-    if (!dragging) return;
+    if (!dragging || dragging.touch) return;
     let dx = (e.clientX - dragging.sx) / view.z, dy = (e.clientY - dragging.sy) / view.z;
     if (!dragging.moved) {
       if (Math.hypot(e.clientX - dragging.sx, e.clientY - dragging.sy) < 4) return;
@@ -1154,13 +1323,62 @@
     stage.classList.remove('is-drop');
     importAndPlace(e.dataTransfer.files);
   });
-  for (const id of ['fileInput', 'fileInput2']) {
+  for (const id of ['fileInput', 'fileInput2', 'fileInput3']) {
     $('#' + id).addEventListener('change', async (e) => { const f = [...e.target.files]; e.target.value = ''; await importAndPlace(f); });
   }
   window.addEventListener('paste', (e) => {
     const files = [...(e.clipboardData?.files || [])];
     if (files.length) { e.preventDefault(); importAndPlace(files); }
   });
+
+  // ---------- saved settings ----------
+  /* The app's own state is the source of truth for every control. Browsers restore form fields
+   * when a tab is reopened, which made the mode buttons disagree with the actual mode; controls
+   * now carry autocomplete="off" and are set from the saved settings at startup. */
+  const SETTINGS_KEY = 'seam.settings.v1';
+  function loadSettings() {
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch { o = null; }
+    if (o && typeof o === 'object') {
+      if (['row', 'column', 'free'].includes(o.mode)) state.mode = o.mode;
+      if (typeof o.autoAlign === 'boolean') state.autoAlign = o.autoAlign;
+      if (typeof o.showDiff === 'boolean') state.showDiff = o.showDiff;
+      if (o.out && typeof o.out === 'object') Object.assign(state.out, o.out);
+      if (o.brush && typeof o.brush === 'object') Object.assign(state.brush, o.brush);
+    } else if (narrow()) {
+      state.showDiff = false;   // on a phone the first view is the plain result
+    }
+  }
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mode: state.mode, autoAlign: state.autoAlign, showDiff: state.showDiff, out: state.out, brush: state.brush }));
+    } catch { /* private mode or storage full: settings just are not remembered */ }
+  }
+  function syncControls() {
+    syncModeUI();
+    $('#autoAlign').checked = state.autoAlign;
+    $('#showDiff').checked = state.showDiff;
+    $('#fmt').value = state.out.format;
+    $('#quality').value = Math.round(state.out.quality * 100);
+    $('#qualityVal').textContent = $('#quality').value;
+    $('#scale').value = String(state.out.scale);
+    document.querySelector(`input[name=bg][value=${state.out.bg}]`).checked = true;
+    $('#bgColor').value = state.out.bgColor;
+    $('#fileName').value = state.out.name;
+    $('#brushSize').value = state.brush.size; $('#brushSizeVal').textContent = state.brush.size;
+    $('#brushSoft').value = Math.round(state.brush.soft * 100);
+    document.querySelector('input[name=tool][value=move]').checked = true;
+  }
+
+  // ---------- mobile panels ----------
+  function setSheet(which) {
+    const cur = document.body.classList.contains(`sheet-${which}`);
+    document.body.classList.remove('sheet-left', 'sheet-right');
+    if (which && !cur) document.body.classList.add(`sheet-${which}`);
+    for (const b of document.querySelectorAll('.mbtn[data-sheet]')) b.classList.toggle('on', document.body.classList.contains(`sheet-${b.dataset.sheet}`));
+  }
+  for (const b of document.querySelectorAll('.mbtn[data-sheet]')) b.addEventListener('click', () => setSheet(b.dataset.sheet));
+  $('#scrim').addEventListener('click', () => setSheet(null));
 
   // ---------- controls ----------
   function syncModeUI() {
@@ -1176,6 +1394,8 @@
   document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', async () => {
     const from = state.mode;
     if (r.value === from) return;
+    const saveAfter = () => saveSettings();
+    setTimeout(saveAfter, 0);
     if (r.value === 'free') {
       pushState();
       state.mode = 'free';
@@ -1188,11 +1408,11 @@
     await realignAll(before);
   }));
   document.querySelectorAll('input[name=tool]').forEach((r) => r.addEventListener('change', () => setTool(r.value)));
-  $('#autoAlign').addEventListener('change', (e) => { state.autoAlign = e.target.checked; });
+  $('#autoAlign').addEventListener('change', (e) => { state.autoAlign = e.target.checked; saveSettings(); });
   $('#realignBtn').addEventListener('click', () => realignAll());
-  $('#showDiff').addEventListener('change', (e) => { state.showDiff = e.target.checked; drawOverlay(); });
-  $('#brushSize').addEventListener('input', (e) => { state.brush.size = +e.target.value; $('#brushSizeVal').textContent = e.target.value; });
-  $('#brushSoft').addEventListener('input', (e) => { state.brush.soft = e.target.value / 100; });
+  $('#showDiff').addEventListener('change', (e) => { state.showDiff = e.target.checked; saveSettings(); drawOverlay(); });
+  $('#brushSize').addEventListener('input', (e) => { state.brush.size = +e.target.value; $('#brushSizeVal').textContent = e.target.value; saveSettings(); });
+  $('#brushSoft').addEventListener('input', (e) => { state.brush.soft = e.target.value / 100; saveSettings(); });
   $('#undoBtn').addEventListener('click', undo);
   $('#redoBtn').addEventListener('click', redo);
   $('#zoomIn').addEventListener('click', () => stepZoom(1.25));
@@ -1200,22 +1420,24 @@
   $('#zoomVal').addEventListener('click', () => setZoom('fit'));
   new ResizeObserver(() => { if (state.zoom === 'fit') renderStage(); }).observe(stage);
 
-  $('#fmt').addEventListener('change', (e) => { state.out.format = e.target.value; renderStage(); renderOutputInfo(); });
-  $('#quality').addEventListener('input', (e) => { state.out.quality = e.target.value / 100; $('#qualityVal').textContent = e.target.value; });
-  $('#scale').addEventListener('change', (e) => { state.out.scale = +e.target.value; renderOutputInfo(); });
-  document.querySelectorAll('input[name=bg]').forEach((r) => r.addEventListener('change', () => { state.out.bg = r.value; renderStage(); renderOutputInfo(); }));
+  $('#fmt').addEventListener('change', (e) => { state.out.format = e.target.value; saveSettings(); renderStage(); renderOutputInfo(); });
+  $('#quality').addEventListener('input', (e) => { state.out.quality = e.target.value / 100; $('#qualityVal').textContent = e.target.value; saveSettings(); });
+  $('#scale').addEventListener('change', (e) => { state.out.scale = +e.target.value; saveSettings(); renderOutputInfo(); });
+  document.querySelectorAll('input[name=bg]').forEach((r) => r.addEventListener('change', () => { state.out.bg = r.value; saveSettings(); renderStage(); renderOutputInfo(); }));
   $('#bgColor').addEventListener('input', (e) => {
     state.out.bgColor = e.target.value;
     if (state.out.bg !== 'color') { state.out.bg = 'color'; document.querySelector('input[name=bg][value=color]').checked = true; }
-    renderStage(); renderOutputInfo();
+    saveSettings(); renderStage(); renderOutputInfo();
   });
-  $('#fileName').addEventListener('input', (e) => { state.out.name = e.target.value; });
+  $('#fileName').addEventListener('input', (e) => { state.out.name = e.target.value; saveSettings(); });
   $('#exportBtn').addEventListener('click', exportImage);
   $('#exportTop').addEventListener('click', exportImage);
   $('#copyBtn').addEventListener('click', copyImage);
 
   let nudgeTimer = 0;
   window.addEventListener('keydown', (e) => {
+    // The seam view is modal: only Escape (cancel) reaches past it.
+    if (adj.it) { if (e.key === 'Escape') closeAdjust(false); return; }
     const typing = e.target.matches('input, select, textarea');
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
@@ -1228,11 +1450,11 @@
     if (typing || mod) return;
     const it = state.sel ? itemById(state.sel) : null;
     if ((key === 'delete' || key === 'backspace') && it) { e.preventDefault(); removeItem(it); }
-    else if (key === 'escape') select(null);
+    else if (key === 'escape') { if (adj.it) closeAdjust(false); else select(null); }
     else if (key === 'v') setTool('move');
     else if (key === 'h') setTool('hide');
     else if (key === 'r') setTool('reveal');
-    else if (key === 'd') { state.showDiff = !state.showDiff; $('#showDiff').checked = state.showDiff; drawOverlay(); }
+    else if (key === 'd') { state.showDiff = !state.showDiff; $('#showDiff').checked = state.showDiff; saveSettings(); drawOverlay(); }
     else if (key === '[' || key === ']') {
       state.brush.size = Math.max(4, Math.min(400, Math.round(state.brush.size * (key === ']' ? 1.2 : 1 / 1.2))));
       $('#brushSize').value = state.brush.size; $('#brushSizeVal').textContent = state.brush.size;
@@ -1261,6 +1483,8 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 3600);
   }
 
+  loadSettings();
+  syncControls();
   render();
 
   // For the console and tests.

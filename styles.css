@@ -46,6 +46,7 @@ svg { flex: none; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: .01em; color: var(--ink); }
 .bar-group { display: flex; align-items: center; gap: 4px; }
 .bar-label { color: var(--muted); margin-right: 4px; }
+.bar-tools { display: contents; }
 .spacer { flex: 1; }
 .cols { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-left: 4px; }
 .cols input { width: 46px; }
@@ -264,7 +265,7 @@ h2 { font-size: 15px; font-weight: 650; margin: 0; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- small screens ---------- */
-@media (max-width: 960px) {
+@media (min-width: 721px) and (max-width: 960px) {
   body { overflow: auto; }
   .work { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto; }
   .panel.left { order: 2; border-right: 0; border-top: 1px solid var(--line); }
@@ -300,3 +301,84 @@ h2 { font-size: 15px; font-weight: 650; margin: 0; }
 .pair p { margin: 0 0 6px; }
 .match-good { color: #2f7a4f; }
 .match-bad { color: var(--danger); }
+
+/* ---------- seams: marker line and Adjust button in a gutter beside the result ---------- */
+.stage.gutter-v .stage-inner { padding-right: 120px; }
+.stage.gutter-h .stage-inner { padding-bottom: 76px; }
+.seam-line { position: absolute; pointer-events: none; z-index: 4000; }
+.seam-line.v { left: 0; right: -14px; height: 0; border-top: 2px solid rgba(243,200,67,.95); }
+.seam-line.h { top: 0; bottom: -14px; width: 0; border-left: 2px solid rgba(243,200,67,.95); }
+.seam-chip {
+  position: absolute; z-index: 4001; height: 34px; padding: 0 14px; border-radius: 17px;
+  border: 0; background: var(--tape); color: var(--tape-ink); font: inherit; font-weight: 650;
+  cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); white-space: nowrap;
+}
+.seam-chip.v { left: calc(100% + 16px); transform: translateY(-50%); }
+.seam-chip.h { top: calc(100% + 18px); transform: translateX(-50%); }
+.seam-chip:hover { background: #f7d462; }
+
+/* ---------- Adjust seam view ---------- */
+.adjust {
+  position: fixed; inset: 0; z-index: 9000; background: var(--mat-deep);
+  display: grid; grid-template-rows: auto auto 1fr auto auto;
+}
+.adjust[hidden] { display: none; }
+.adjust-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.adjust-bar h2 { flex: 1; font-size: 17px; }
+.adj-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--panel); }
+.adj-row + .adj-view { border-top: 1px solid var(--line); }
+.adj-label { width: 92px; flex: none; font-size: 13px; color: var(--muted); }
+.adj-btns { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.adj-btns .btn { height: 40px; padding: 0 6px; font-weight: 600; }
+.adj-view { position: relative; overflow: hidden; min-height: 0; display: grid; place-items: center; }
+.adj-view canvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; cursor: grab; }
+.adj-view canvas.dragging { cursor: grabbing; }
+.adj-foot { display: flex; align-items: center; gap: 10px; padding: 8px 12px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.adj-info { flex: 1; font-size: 13px; color: var(--muted); }
+
+.mobile-bar, .scrim { display: none; }
+
+/* ---------- phones: full-width scrolling preview, controls in a strip, panels as sheets ---------- */
+@media (max-width: 720px) {
+  body { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+  .bar { gap: 8px; padding: 6px 10px; min-height: 0; }
+  .brand span { display: none; }
+  .bar > .spacer { display: none; }
+  .bar-tools {
+    display: flex; align-items: center; gap: 10px; order: 10; width: 100%;
+    overflow-x: auto; flex-wrap: nowrap; padding: 2px 0 4px; scrollbar-width: none;
+  }
+  .bar-tools::-webkit-scrollbar { display: none; }
+  .bar-tools > * { flex: none; }
+  .bar-tools .spacer, .bar-label { display: none; }
+  .out-size { margin-left: auto; font-size: 13px; min-width: 0; }
+  .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .stage-inner { padding: 14px; }
+  .stage.gutter-v .stage-inner { padding-right: 104px; }
+  .panel.left, .panel.right {
+    position: fixed; left: 0; right: 0; bottom: 60px; max-height: 72vh; z-index: 8000;
+    border: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0;
+    box-shadow: 0 -10px 30px rgba(0,0,0,.25); transform: translateY(110%);
+    transition: transform .2s ease-out; display: block;
+  }
+  body.sheet-left .panel.left, body.sheet-right .panel.right { transform: none; }
+  .scrim { position: fixed; inset: 0; bottom: 60px; z-index: 7999; background: rgba(10,20,15,.35); }
+  body.sheet-left .scrim, body.sheet-right .scrim { display: block; }
+  .mobile-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr); height: 60px; z-index: 8001;
+    background: var(--panel); border-top: 1px solid var(--line);
+  }
+  .mbtn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: 0; background: none; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink);
+  }
+  .mbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .mbtn.on { color: var(--tape-ink); background: var(--tape); }
+  .thumbs { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .adj-label { width: 52px; font-size: 12px; }
+  .adj-row { gap: 6px; padding: 8px; }
+  .adj-btns { gap: 4px; }
+  .adj-btns .btn { font-size: 13px; padding: 0 2px; }
+}
+/* Touch: the preview scrolls; painting with Hide/Reveal takes the touch instead. */
+.stage.tool-hide, .stage.tool-reveal { touch-action: none; }
