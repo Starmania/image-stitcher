@@ -26,9 +26,20 @@ let compareTimer = 0;
 let generation = 0;
 
 const pairKey = (top, bottom) => `${top.id}|${bottom.id}`;
-/** Changes whenever either image or their relative position changes. */
-const pairSignature = (top, bottom) =>
-  `${top.imageId}|${bottom.imageId}|${bottom.x - top.x}|${bottom.y - top.y}`;
+/** What a comparison depends on: both images and their relative position. */
+const comparedLayout = (top, bottom) => ({
+  topImageId: top.imageId,
+  bottomImageId: bottom.imageId,
+  dx: bottom.x - top.x,
+  dy: bottom.y - top.y,
+});
+
+/** Whether a comparison was made for `top` and `bottom` as they are now. */
+const comparedAsNow = (pair, top, bottom) =>
+  pair.compared.topImageId === top.imageId &&
+  pair.compared.bottomImageId === bottom.imageId &&
+  pair.compared.dx === bottom.x - top.x &&
+  pair.compared.dy === bottom.y - top.y;
 
 /** Compare again soon (debounced). */
 export function scheduleDiffs() {
@@ -48,11 +59,13 @@ async function computeDiffs() {
       if (!overlapRect(top, bottom)) continue;
       const key = pairKey(top, bottom);
       keep.add(key);
-      const signature = pairSignature(top, bottom);
-      if (pairs.get(key)?.signature === signature) continue;
+      const existing = pairs.get(key);
+      if (existing && comparedAsNow(existing, top, bottom)) continue;
+      // Record the layout before the async call: items may move while it runs.
+      const compared = comparedLayout(top, bottom);
       const res = await compareItems(top, bottom).catch(() => null);
       if (run !== generation) return; // a newer comparison started
-      const pair = { key, topId: top.id, bottomId: bottom.id, signature, res, byLabel: new Map() };
+      const pair = { key, topId: top.id, bottomId: bottom.id, compared, res, byLabel: new Map() };
       for (const region of res?.regions ?? []) pair.byLabel.set(region.label, region);
       pairs.set(key, pair);
       buildOverlay(pair);
@@ -73,7 +86,7 @@ export function pairIsCurrent(pair) {
     top &&
     bottom &&
     pair.res &&
-    pairSignature(top, bottom) === pair.signature &&
+    comparedAsNow(pair, top, bottom) &&
     state.items.indexOf(top) > state.items.indexOf(bottom)
   );
 }
