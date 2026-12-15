@@ -240,62 +240,56 @@ describe('differences', () => {
   });
 });
 
+/** The first seam: offset of the lower image from the upper one, and the cut inside it. */
+const firstSeam = (page) =>
+  page.evaluate(() => {
+    const [upper, lower] = window.seam.state.items;
+    return { offset: lower.y - upper.y, cut: lower.seam?.pos ?? 0 };
+  });
+
 describe('seam view', () => {
-  test('nudges apply on Done as one undo step; Back discards', async () => {
+  test('buttons move either image under a fixed cut line; Done is one undo step', async () => {
     const page = await openSite();
     await addScreenshots(page);
-    const state = () =>
-      page.evaluate(() => window.seam.state.items.map((i) => [i.y, i.seam?.pos ?? null]));
-    const before = await state();
+    const before = await firstSeam(page);
     await page.click('.seam-chip');
-    await page.click('.adj-btns[data-target=lower] .btn:nth-child(2)'); // ↑ 1 px
-    await page.click('.adj-btns[data-target=cut] .btn:nth-child(4)'); // ↓ 10 px
+    await page.click('.adj-btns[data-target=lower] .btn:nth-child(2)'); // lower ↑ 1 px
+    await page.click('.adj-btns[data-target=upper] .btn:nth-child(4)'); // upper ↓ 10 px
     await page.click('#adjDone');
-    const after = await state();
-    expect(after[1][0]).toBe(before[1][0] - 1);
-    expect(after[1][1]).toBe(before[1][1] + 10);
+    // Both close the gap; only moving the lower image shifts the cut inside it.
+    expect(await firstSeam(page)).toEqual({ offset: before.offset - 11, cut: before.cut + 1 });
     await page.click('#undoBtn');
-    expect(await state()).toEqual(before);
+    expect(await firstSeam(page)).toEqual(before);
 
     await page.click('.seam-chip');
-    await page.click('.adj-btns[data-target=lower] .btn:nth-child(1)'); // ↑ 10 px
+    await page.click('.adj-btns[data-target=lower] .btn:nth-child(1)'); // lower ↑ 10 px
     await page.click('#adjBack');
-    expect(await state()).toEqual(before);
+    expect(await firstSeam(page)).toEqual(before);
     await page.close();
   });
-});
 
-describe('seam view dragging', () => {
-  test('moves what is under the pointer: upper image, lower image, or the cut', async () => {
+  test('dragging moves the image on that side of the line', async () => {
     const page = await openSite();
     await addScreenshots(page);
-    // Offset of the lower image from the upper one, and the cut, for the first seam.
-    const seam = () =>
-      page.evaluate(() => {
-        const [upper, lower] = window.seam.state.items;
-        return { offset: lower.y - upper.y, cut: lower.seam?.pos ?? 0 };
-      });
+    const start = await firstSeam(page);
     await page.click('.seam-chip');
     const box = await (await page.$('#adjCanvas')).boundingBox();
     const x = box.x + box.width / 2;
-    const cutY = box.y + box.height / 2; // the view is centred on the cut
+    const line = box.y + box.height / 2;
 
-    const start = await seam();
-    await drag(page, [x, cutY - 120], [x, cutY - 80]); // the upper image, down
-    const upperMoved = await seam();
+    await drag(page, [x, line - 120], [x, line - 80]); // the upper image, down
+    const upperMoved = await firstSeam(page);
     expect(upperMoved.offset).toBeLessThan(start.offset);
     expect(upperMoved.cut).toBe(start.cut);
 
-    await drag(page, [x, cutY + 120], [x, cutY + 160]); // the lower image, down
-    const lowerMoved = await seam();
-    expect(lowerMoved.offset).toBeGreaterThan(upperMoved.offset);
-
-    // The view re-centres on the cut after each drag.
-    await drag(page, [x, cutY], [x, cutY + 30]); // the cut line, down
-    expect((await seam()).cut).toBeGreaterThan(lowerMoved.cut);
+    await drag(page, [x, line + 60], [x, line + 100]); // the lower image, down
+    const lowerMoved = await firstSeam(page);
+    const moved = lowerMoved.offset - upperMoved.offset;
+    expect(moved).toBeGreaterThan(0);
+    expect(lowerMoved.cut).toBe(upperMoved.cut - moved); // the line stayed put
 
     await page.click('#adjBack');
-    expect(await seam()).toEqual(start);
+    expect(await firstSeam(page)).toEqual(start);
     await page.close();
   });
 });
