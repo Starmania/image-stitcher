@@ -15,6 +15,12 @@ bun run build          # → dist/index.html, dist/app.js, dist/app.css
 python3 -m http.server -d dist 8080
 ```
 
+## Publishing
+
+`.github/workflows/pages.yml` checks, tests and builds every push and pull request, and publishes
+`dist/` to GitHub Pages on pushes to `main`. In the repository settings, set Pages → Source to
+"GitHub Actions" once.
+
 ## Scripts
 
 | Command              | What it does                                                              |

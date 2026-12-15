@@ -28,7 +28,12 @@ beforeAll(async () => {
     executablePath: CHROME,
     userDataDir: PROFILE,
     headless: true,
-    args: ['--allow-file-access-from-files', '--no-first-run'],
+    args: [
+      '--allow-file-access-from-files',
+      '--no-first-run',
+      // CI runners (recent Ubuntu) do not allow Chrome's sandbox.
+      ...(process.env.CI ? ['--no-sandbox'] : []),
+    ],
   });
 });
 
