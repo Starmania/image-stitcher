@@ -1,0 +1,116 @@
+/* The Selection and Export panels. */
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.inspector-empty p {
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+.tips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.tips li {
+  padding: 7px 0 7px 22px;
+  position: relative;
+  border-top: 1px solid var(--line);
+}
+
+.tips li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 12px;
+  width: 12px;
+  height: 7px;
+  background: var(--tape);
+  clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 50%, 100% 100%, 2px 100%, 0 50%);
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.actions .btn-primary {
+  flex: 1;
+}
+
+.legend {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  margin: 4px 0 14px;
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex: none;
+}
+
+/* Section colours: keep in step with SECTION_COLORS in features/differences.js. */
+.sw-top {
+  background: rgba(226, 85, 58, 0.65);
+}
+
+.sw-bot {
+  background: rgba(52, 120, 220, 0.65);
+}
+
+.pairs {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.pair {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 13px;
+}
+
+.pair p {
+  margin: 0 0 6px;
+}
+
+.match-good {
+  color: #2f7a4f;
+}
+
+.match-bad {
+  color: var(--danger);
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

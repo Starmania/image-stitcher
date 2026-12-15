@@ -1,0 +1,70 @@
+/* The three-column workspace and the toast. */
+
+.work {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr) 296px;
+  min-height: 0;
+}
+.panel {
+  overflow-y: auto;
+  min-height: 0;
+  background: var(--panel);
+}
+.panel.left {
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+.panel.right {
+  border-left: 1px solid var(--line);
+}
+.sect {
+  padding: 14px 14px 18px;
+}
+.sect + .sect {
+  border-top: 1px solid var(--line);
+}
+.sect-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  min-height: 28px;
+}
+h2 {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 0;
+}
+.hint,
+.note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+.warn {
+  color: var(--danger);
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translate(-50%, 12px);
+  background: var(--ink);
+  color: #fff;
+  padding: 9px 14px;
+  border-radius: var(--r-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+  max-width: min(90vw, 520px);
+}
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}

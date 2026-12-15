@@ -1,0 +1,87 @@
+/* The full-screen seam view. */
+
+.adjust {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: var(--mat-deep);
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+}
+.adjust[hidden] {
+  display: none;
+}
+.adjust-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.adjust-bar h2 {
+  flex: 1;
+  font-size: 17px;
+}
+.adj-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--panel);
+}
+.adj-row + .adj-view {
+  border-top: 1px solid var(--line);
+}
+.adj-label {
+  width: 92px;
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.adj-btns {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.adj-btns .btn {
+  height: 40px;
+  padding: 0 6px;
+  font-weight: 600;
+}
+.adj-view {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.adj-view canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.adj-view canvas.dragging {
+  cursor: grabbing;
+}
+.adj-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.adj-info {
+  flex: 1;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mobile-bar,
+.scrim {
+  display: none;
+}

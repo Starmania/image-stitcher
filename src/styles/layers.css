@@ -1,0 +1,166 @@
+/* The Layers list: rows with a drag handle, select button and arrows. */
+
+.structure {
+  flex: 1;
+}
+
+.layers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.layers .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 4px 6px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  text-align: left;
+  min-height: 34px;
+}
+
+.layers .row:hover {
+  background: var(--panel-2);
+}
+
+.layers .row.is-sel {
+  background: var(--tape);
+  color: var(--tape-ink);
+}
+
+.layers .num {
+  width: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.layers .mini {
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: #cfd6d0;
+}
+
+.layers .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.layers .badge {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.layers .badge.bad {
+  color: var(--danger);
+}
+
+.layers .row.is-sel .num,
+.layers .row.is-sel .badge {
+  color: inherit;
+}
+
+.empty-list {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.layers .layer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--r-sm);
+  position: relative;
+}
+
+.layers .layer .row {
+  flex: 1;
+  min-width: 0;
+}
+
+.layers .handle {
+  width: 26px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  color: var(--muted);
+  flex: none;
+}
+
+.layers .handle svg,
+.layers .arrow svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.layers .arrows {
+  display: flex;
+  flex: none;
+}
+
+.layers .arrow {
+  width: 28px;
+  height: 30px;
+  border: 0;
+  background: none;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+.layers .arrow:hover:not(:disabled) {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+
+.layers .arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.layers .layer.dragging {
+  opacity: 0.45;
+}
+
+.layers .layer.drop-before::before,
+.layers .layer.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--tape);
+  pointer-events: none;
+}
+
+.layers .layer.drop-before::before {
+  top: -2px;
+}
+
+.layers .layer.drop-after::after {
+  bottom: -2px;
+}
+
+.layers-hint {
+  margin: -4px 0 8px;
+}

@@ -1,0 +1,186 @@
+/* Tablet and phone layouts. */
+
+@media (min-width: 721px) and (max-width: 960px) {
+  body {
+    overflow: auto;
+  }
+  .work {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 60vh auto;
+  }
+  .panel.left {
+    order: 2;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+  }
+  .stage {
+    order: 1;
+  }
+  .panel.right {
+    order: 3;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .thumbs {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  body {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bar {
+    gap: 8px;
+    padding: 6px 10px;
+    min-height: 0;
+  }
+  .brand span {
+    display: none;
+  }
+  .bar > .spacer {
+    display: none;
+  }
+  .bar-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    order: 10;
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding: 2px 0 4px;
+    scrollbar-width: none;
+  }
+  .bar-tools::-webkit-scrollbar {
+    display: none;
+  }
+  .bar-tools > * {
+    flex: none;
+  }
+  .bar-tools .spacer {
+    display: none;
+  }
+  .out-size {
+    margin-left: auto;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .stage-inner {
+    padding: 14px;
+  }
+  .stage.gutter-v .stage-inner {
+    padding-right: 104px;
+  }
+  .panel.left,
+  .panel.right {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 60px;
+    max-height: 72vh;
+    z-index: 8000;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+    transform: translateY(110%);
+    transition: transform 0.2s ease-out;
+    display: block;
+  }
+  body.sheet-left .panel.left,
+  body.sheet-right .panel.right {
+    transform: none;
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    bottom: 60px;
+    z-index: 7999;
+    background: rgba(10, 20, 15, 0.35);
+  }
+  body.sheet-left .scrim,
+  body.sheet-right .scrim {
+    display: block;
+  }
+  .mobile-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: 60px;
+    z-index: 8001;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+  .mbtn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .mbtn svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mbtn.on {
+    color: var(--tape-ink);
+    background: var(--tape);
+  }
+  .thumbs {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
+  .adj-label {
+    width: 52px;
+    font-size: 12px;
+  }
+  .adj-row {
+    gap: 6px;
+    padding: 8px;
+  }
+  .adj-btns {
+    gap: 4px;
+  }
+  .adj-btns .btn {
+    font-size: 13px;
+    padding: 0 2px;
+  }
+}
+/* Touch: the preview scrolls; painting with Hide/Reveal takes the touch instead. */
+.stage.tool-hide,
+.stage.tool-reveal {
+  touch-action: none;
+}
+
+@media (max-width: 720px) {
+  .layers .handle {
+    width: 36px;
+    height: 44px;
+  }
+  .layers .arrow {
+    width: 38px;
+    height: 40px;
+  }
+}

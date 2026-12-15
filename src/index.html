@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seam — image stitcher</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand" aria-label="Seam">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+          <rect x="1" y="3" width="9" height="16" rx="1.5" fill="currentColor" opacity=".35" />
+          <rect x="12" y="3" width="9" height="16" rx="1.5" fill="currentColor" opacity=".35" />
+          <rect x="8" y="1" width="6" height="20" rx="1" fill="var(--tape)" />
+        </svg>
+        <span>Seam</span>
+      </div>
+
+      <div class="bar-group">
+        <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg viewBox="0 0 20 20"><path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" /></svg>
+        </button>
+        <button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+          <svg viewBox="0 0 20 20"><path d="m13 5 4 4-4 4M16.5 9H8a5 5 0 0 0 0 10h2" /></svg>
+        </button>
+      </div>
+
+      <!-- On narrow screens this becomes a horizontally scrolling strip under the title bar. -->
+      <div class="bar-tools">
+        <div class="bar-group">
+          <div class="seg" role="radiogroup" aria-label="Layout mode" id="modeSeg">
+            <label title="Images follow each other left to right"
+              ><input autocomplete="off" type="radio" name="mode" value="row" checked /><span
+                ><svg viewBox="0 0 20 20">
+                  <rect x="2" y="6" width="4.5" height="8" rx="1" />
+                  <rect x="7.75" y="6" width="4.5" height="8" rx="1" />
+                  <rect x="13.5" y="6" width="4.5" height="8" rx="1" /></svg
+                >Row</span
+              ></label
+            >
+            <label title="Images follow each other top to bottom"
+              ><input autocomplete="off" type="radio" name="mode" value="column" /><span
+                ><svg viewBox="0 0 20 20">
+                  <rect x="6" y="2" width="8" height="4.5" rx="1" />
+                  <rect x="6" y="7.75" width="8" height="4.5" rx="1" />
+                  <rect x="6" y="13.5" width="8" height="4.5" rx="1" /></svg
+                >Column</span
+              ></label
+            >
+            <label title="Place images anywhere"
+              ><input autocomplete="off" type="radio" name="mode" value="free" /><span
+                ><svg viewBox="0 0 20 20">
+                  <rect x="2" y="3" width="9" height="7" rx="1" />
+                  <rect x="8" y="8" width="10" height="9" rx="1" opacity=".7" /></svg
+                >Free</span
+              ></label
+            >
+          </div>
+          <label class="check" title="Snap images to where they overlap"
+            ><input autocomplete="off" type="checkbox" id="autoAlign" checked /><span
+              >Auto-align</span
+            ></label
+          >
+          <button
+            class="btn"
+            id="realignBtn"
+            title="Search again for the best position of every image"
+          >
+            Re-align all
+          </button>
+        </div>
+
+        <div class="bar-group">
+          <div class="seg" role="radiogroup" aria-label="Tool" id="toolSeg">
+            <label title="Move images (V)"
+              ><input autocomplete="off" type="radio" name="tool" value="move" checked /><span
+                ><svg viewBox="0 0 20 20"><path d="M5 3l11 6-5 1.5L9 16z" /></svg>Move</span
+              ></label
+            >
+            <label title="Paint to hide parts of the selected image (H)"
+              ><input autocomplete="off" type="radio" name="tool" value="hide" /><span
+                ><svg viewBox="0 0 20 20">
+                  <circle
+                    cx="10"
+                    cy="10"
+                    r="6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                  />
+                  <path d="M5 15 15 5" stroke="currentColor" stroke-width="1.8" /></svg
+                >Hide</span
+              ></label
+            >
+            <label title="Paint to bring hidden parts back (R)"
+              ><input autocomplete="off" type="radio" name="tool" value="reveal" /><span
+                ><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" /></svg>Reveal</span
+              ></label
+            >
+          </div>
+          <div class="brush-opts" id="brushOpts" hidden>
+            <label title="Brush size in image pixels ( [ and ] )"
+              >Size
+              <input
+                autocomplete="off"
+                type="range"
+                id="brushSize"
+                min="4"
+                max="400"
+                value="60"
+              /><output id="brushSizeVal">60</output></label
+            >
+            <label title="Edge softness"
+              >Soft
+              <input autocomplete="off" type="range" id="brushSoft" min="0" max="100" value="50"
+            /></label>
+          </div>
+        </div>
+
+        <div class="spacer"></div>
+
+        <label class="check" title="Show where overlapping images differ (D)"
+          ><input autocomplete="off" type="checkbox" id="showDiff" checked /><span
+            >Differences</span
+          ></label
+        >
+
+        <div class="bar-group zoom" role="group" aria-label="Zoom">
+          <button class="icon-btn" id="zoomOut" aria-label="Zoom out">
+            <svg viewBox="0 0 20 20"><path d="M5 10h10" /></svg>
+          </button>
+          <button class="zoom-val" id="zoomVal" title="Fit to screen">Fit</button>
+          <button class="icon-btn" id="zoomIn" aria-label="Zoom in">
+            <svg viewBox="0 0 20 20"><path d="M5 10h10M10 5v10" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <span class="busy" id="busy" hidden>Aligning…</span>
+      <div class="out-size" id="outSize" aria-live="polite"></div>
+      <button class="btn btn-primary" id="exportTop" disabled>Export</button>
+    </header>
+
+    <main class="work">
+      <aside class="panel left">
+        <section class="sect library" id="library">
+          <div class="sect-head">
+            <h2>Images</h2>
+            <label class="btn btn-small">
+              <input
+                autocomplete="off"
+                type="file"
+                id="fileInput"
+                accept="image/*"
+                multiple
+                hidden
+              />
+              <svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" /></svg>Add
+            </label>
+          </div>
+          <ul class="thumbs" id="thumbs"></ul>
+          <p class="hint" id="libHint"></p>
+        </section>
+
+        <section class="sect structure">
+          <div class="sect-head"><h2>Layers</h2></div>
+          <p class="hint layers-hint" id="layersHint" hidden>
+            Drag a row by its handle, or use the arrows, to change the order.
+          </p>
+          <ol class="layers" id="layers"></ol>
+        </section>
+      </aside>
+
+      <div class="stage" id="stage" tabindex="-1">
+        <div class="stage-inner" id="stageInner">
+          <div class="comp" id="comp"></div>
+        </div>
+        <div class="empty" id="empty">
+          <div class="empty-card">
+            <div class="empty-art" aria-hidden="true">
+              <span class="ph ph-a"></span><span class="ph ph-b"></span
+              ><span class="ph ph-c"></span> <span class="tape tape-v strip-1"></span
+              ><span class="tape tape-h strip-2"></span>
+            </div>
+            <h1>Drop images to start stitching</h1>
+            <p>Overlapping parts are found and lined up for you. Nothing leaves this device.</p>
+            <label class="btn btn-primary">
+              <input
+                autocomplete="off"
+                type="file"
+                id="fileInput2"
+                accept="image/*"
+                multiple
+                hidden
+              />Choose images
+            </label>
+            <p class="small">or paste with <kbd>Ctrl</kbd> <kbd>V</kbd></p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel right">
+        <section class="sect" id="inspector"></section>
+
+        <section class="sect output">
+          <div class="sect-head"><h2>Export</h2></div>
+
+          <div class="field">
+            <label for="fmt">Format</label>
+            <select autocomplete="off" id="fmt">
+              <option value="image/png">PNG (lossless)</option>
+              <option value="image/jpeg">JPEG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+          </div>
+
+          <div class="field" id="qualityField" hidden>
+            <label for="quality">Quality <output id="qualityVal">92</output></label>
+            <input autocomplete="off" type="range" id="quality" min="40" max="100" value="92" />
+          </div>
+
+          <div class="field">
+            <label for="scale">Size</label>
+            <select autocomplete="off" id="scale">
+              <option value="0.25">25%</option>
+              <option value="0.5">50%</option>
+              <option value="0.75">75%</option>
+              <option value="1" selected>100%</option>
+              <option value="1.5">150%</option>
+              <option value="2">200%</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <span class="label">Background</span>
+            <div class="seg" role="radiogroup" aria-label="Background">
+              <label
+                ><input
+                  autocomplete="off"
+                  type="radio"
+                  name="bg"
+                  value="transparent"
+                  checked
+                /><span>Transparent</span></label
+              >
+              <label
+                ><input autocomplete="off" type="radio" name="bg" value="color" /><span
+                  >Color</span
+                ></label
+              >
+              <input
+                autocomplete="off"
+                type="color"
+                id="bgColor"
+                value="#ffffff"
+                aria-label="Background color"
+              />
+            </div>
+            <p class="note" id="bgNote" hidden>JPEG has no transparency, so the color is used.</p>
+          </div>
+
+          <div class="field">
+            <label for="fileName">File name</label>
+            <div class="filename">
+              <input
+                autocomplete="off"
+                type="text"
+                id="fileName"
+                value="stitched"
+                spellcheck="false"
+              /><span id="fileExt">.png</span>
+            </div>
+          </div>
+
+          <p class="warn" id="sizeWarn" hidden></p>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="exportBtn" disabled>Download image</button>
+            <button class="btn" id="copyBtn" disabled>Copy</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <nav class="mobile-bar" aria-label="Panels">
+      <label class="mbtn">
+        <input type="file" id="fileInput3" accept="image/*" multiple hidden autocomplete="off" />
+        <svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" /></svg>Add
+      </label>
+      <button class="mbtn" data-sheet="left">
+        <svg viewBox="0 0 20 20">
+          <rect x="3" y="4" width="14" height="12" rx="1.5" />
+          <path d="m3 13 4-4 3 3 2-2 5 5" /></svg
+        >Images
+      </button>
+      <button class="mbtn" data-sheet="right">
+        <svg viewBox="0 0 20 20">
+          <path d="M4 6h12M4 10h12M4 14h12" />
+          <circle cx="8" cy="6" r="1.6" />
+          <circle cx="13" cy="10" r="1.6" />
+          <circle cx="7" cy="14" r="1.6" /></svg
+        >Settings
+      </button>
+    </nav>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <section class="adjust" id="adjust" hidden aria-label="Adjust seam">
+      <header class="adjust-bar">
+        <button class="icon-btn" id="adjBack" aria-label="Cancel">
+          <svg viewBox="0 0 20 20"><path d="M12 4 6 10l6 6" /></svg>
+        </button>
+        <h2 id="adjTitle">Adjust seam</h2>
+        <button class="btn btn-primary" id="adjDone">Done</button>
+      </header>
+      <div class="adj-row" id="adjImageRow">
+        <span class="adj-label" id="adjImageLabel">Lower image</span>
+        <div class="adj-btns" data-target="image"></div>
+      </div>
+      <div class="adj-view" id="adjView"><canvas id="adjCanvas"></canvas></div>
+      <div class="adj-row" id="adjCutRow">
+        <span class="adj-label">Cut</span>
+        <div class="adj-btns" data-target="cut"></div>
+      </div>
+      <div class="adj-foot">
+        <span class="adj-info" id="adjInfo"></span>
+        <button class="btn" id="adjSnap" title="Find the closest matching position from here">
+          Snap to match
+        </button>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,262 @@
+/* Buttons, inputs, segmented controls and checkboxes. */
+
+.btn,
+.icon-btn,
+.zoom-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: #f6f8f6;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn svg,
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.btn:hover,
+.icon-btn:hover,
+.zoom-val:hover {
+  background: #fff;
+  border-color: #aeb8b1;
+}
+.btn:active,
+.icon-btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled,
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+  background: #f6f8f6;
+  border-color: var(--line);
+}
+.icon-btn {
+  width: 32px;
+  padding: 0;
+}
+.zoom-val {
+  min-width: 58px;
+  padding: 0 8px;
+}
+.btn-small {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 13px;
+}
+.btn-primary {
+  background: var(--tape);
+  border-color: #d9ac22;
+  color: var(--tape-ink);
+  font-weight: 600;
+}
+.btn-primary:hover {
+  background: #f7d462;
+  border-color: #c99c14;
+}
+.btn-primary:disabled {
+  background: var(--tape);
+  border-color: #d9ac22;
+}
+.btn-danger {
+  color: var(--danger);
+}
+.btn-danger:hover {
+  border-color: var(--danger);
+}
+
+input[type='number'],
+input[type='text'],
+select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+select {
+  padding-right: 4px;
+}
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--ink);
+}
+input[type='color'] {
+  width: 34px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  cursor: pointer;
+}
+kbd {
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #fff;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  height: 32px;
+  padding: 0 4px;
+}
+.check input {
+  accent-color: var(--ink);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.field {
+  margin-bottom: 14px;
+}
+
+.field > label,
+.field > .label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field > select,
+.field > input[type='number'] {
+  width: 100%;
+}
+
+.field output {
+  color: var(--ink);
+}
+
+.seg {
+  display: flex;
+  gap: 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.seg label {
+  position: relative;
+}
+
+.seg input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.seg span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  background: #f6f8f6;
+  cursor: pointer;
+  margin-left: -1px;
+}
+
+.seg label:first-of-type span {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+  margin-left: 0;
+}
+
+.seg label:last-of-type span {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+.seg input:checked + span {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  position: relative;
+}
+
+.seg input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.seg input:disabled + span {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.seg span svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.seg input[type='color'] {
+  margin-left: 8px;
+}
+
+.seg.full {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+.seg.full span {
+  justify-content: center;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filename {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+
+.filename input {
+  border: 0;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+}
+
+.filename input:focus-visible {
+  outline: none;
+}
+
+.filename:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.filename span {
+  padding: 0 8px;
+  color: var(--muted);
+}

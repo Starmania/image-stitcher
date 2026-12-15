@@ -1,0 +1,57 @@
+/* Design tokens and element defaults. */
+
+:root {
+  --mat: #2e5a4c;
+  --mat-deep: #23473b;
+  --panel: #e8ece8;
+  --panel-2: #dfe4df;
+  --ink: #1d2522;
+  --muted: #5b6a63;
+  --line: #c6cec8;
+  --tape: #f3c843;
+  --tape-ink: #4a3a00;
+  --danger: #a8432c;
+  --focus: #1d2522;
+
+  --font:
+    'Bahnschrift', 'DIN Alternate', 'DIN 2014', 'Barlow', 'Segoe UI Variable Text', system-ui,
+    sans-serif;
+  --r-sm: 4px;
+  --r-md: 7px;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font: 14px/1.45 var(--font);
+  color: var(--ink);
+  background: var(--panel);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+svg {
+  flex: none;
+}
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

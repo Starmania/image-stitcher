@@ -1,0 +1,67 @@
+/* The top bar. */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  min-height: 52px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.bar-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.bar-tools {
+  display: contents;
+}
+.spacer {
+  flex: 1;
+}
+.out-size {
+  color: var(--muted);
+  min-width: 9ch;
+  text-align: right;
+}
+.out-size b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.brush-opts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.brush-opts label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.brush-opts input[type='range'] {
+  width: 90px;
+}
+.brush-opts output {
+  min-width: 3ch;
+  color: var(--ink);
+}
+.busy {
+  color: var(--ink);
+  font-size: 13px;
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: var(--tape);
+}

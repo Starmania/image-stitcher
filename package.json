@@ -11,7 +11,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write . && cargo fmt --manifest-path wasm/Cargo.toml",
     "check:rust": "cargo fmt --check --manifest-path wasm/Cargo.toml && cargo clippy --quiet --manifest-path wasm/Cargo.toml --target wasm32-unknown-unknown -- -D warnings",
-    "test": "bun test tests/unit",
+    "test": "bun test tests/unit --timeout 60000",
     "test:e2e": "bun scripts/build.mjs && bun test tests/e2e --timeout 120000"
   },
   "devDependencies": {

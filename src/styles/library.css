@@ -1,0 +1,86 @@
+/* The Images panel. */
+
+.library.is-drop {
+  background: #f3f6f3;
+  box-shadow: inset 0 0 0 2px var(--tape);
+}
+
+.thumbs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.thumb {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: #cfd6d0;
+  cursor: grab;
+  border: 1px solid var(--line);
+}
+
+.thumb:focus-visible {
+  outline-offset: 1px;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.thumb .uses {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--tape);
+  color: var(--tape-ink);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.thumb .rm {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(29, 37, 34, 0.75);
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+
+.thumb .rm svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+.thumb:hover .rm,
+.thumb:focus-within .rm {
+  opacity: 1;
+}
+
+.thumb.is-used {
+  border-color: #b7a040;
+}

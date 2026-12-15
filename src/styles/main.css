@@ -1,0 +1,11 @@
+/* Seam styles, bundled into dist/app.css by scripts/build.mjs. Order matters: later files override. */
+@import './base.css';
+@import './controls.css';
+@import './toolbar.css';
+@import './workspace.css';
+@import './library.css';
+@import './layers.css';
+@import './inspector.css';
+@import './stage.css';
+@import './adjust.css';
+@import './responsive.css';
