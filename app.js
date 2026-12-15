@@ -259,9 +259,10 @@
     if (!imageIds.length) return;
     await operation(() => busy(async () => {
       for (const imageId of imageIds) {
+        // Place first, then add: no temporary overlap at (0, 0) for anything to react to.
         const it = { id: newId('n'), imageId, x: 0, y: 0, match: null, seam: null };
+        await placeItem(it, state.items.slice());
         state.items.push(it);
-        await placeItem(it, state.items.slice(0, -1));
         normalizePositions();
         render();
       }
