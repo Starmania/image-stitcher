@@ -2,3 +2,6 @@
 # Test screenshots (personal content), kept out of history
 Screenshot_*.jpg
 wasm/target/
+node_modules/
+dist/
+.cache/

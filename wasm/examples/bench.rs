@@ -10,9 +10,16 @@ fn main() {
         let hb = seam_align::prepare(b.as_ptr(), 1220, 2712);
         println!("prepare x2 {:?}", t.elapsed());
         let mut out = [0f64; 16];
-        if std::env::var("ONLY_PREPARE").is_ok() { return; }
+        if std::env::var("ONLY_PREPARE").is_ok() {
+            return;
+        }
         let t = Instant::now();
         seam_align::align_global(ha, hb, 2, out.as_mut_ptr());
-        println!("align_global {:?} dy={} found={}", t.elapsed(), out[2], out[0]);
+        println!(
+            "align_global {:?} dy={} found={}",
+            t.elapsed(),
+            out[2],
+            out[0]
+        );
     }
 }

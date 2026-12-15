@@ -1,0 +1,25 @@
+{
+  "name": "seam",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline image stitcher: line up overlapping screenshots and photos in the browser.",
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.mjs",
+    "dev": "bun scripts/build.mjs --watch",
+    "build:wasm": "bun scripts/build-wasm.mjs",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write . && cargo fmt --manifest-path wasm/Cargo.toml",
+    "check:rust": "cargo fmt --check --manifest-path wasm/Cargo.toml && cargo clippy --quiet --manifest-path wasm/Cargo.toml --target wasm32-unknown-unknown -- -D warnings",
+    "test": "bun test tests/unit",
+    "test:e2e": "bun scripts/build.mjs && bun test tests/e2e --timeout 120000"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "puppeteer-core": "^26.2.0"
+  }
+}
