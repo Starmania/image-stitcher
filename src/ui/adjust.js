@@ -1,6 +1,6 @@
 /**
- * The seam view (row and column modes): both images around one seam, full screen. Nudge or
- * drag the lower (right) image, or the cut; Snap finds the nearest match; Done keeps it all as
+ * The seam view (row and column modes): both images around one seam, full screen. Drag either
+ * image or the cut, or nudge the lower (right) image and the cut with the buttons; Snap finds the nearest match; Done keeps it all as
  * one undo step and Back puts everything back.
  */
 import { renderRegion } from '../features/export.js';
@@ -99,11 +99,27 @@ export function closeAdjust(keep) {
 }
 
 /** Move the image (with the ones after it) or the cut by `delta` pixels along the chain. */
+/**
+ * Move by `delta` pixels along the chain: the lower image (with the ones after it), the upper
+ * image, or the cut. In a chain, moving the upper image would move everything after it too, so
+ * the lower images move the other way instead; during a drag the frozen framing follows them,
+ * which keeps the lower image still on screen while the upper one follows the pointer.
+ */
 function nudge(target, delta, frozen = null, recordCut = true) {
   const { item } = session;
   const vertical = chainAxis() === 'v';
-  if (target === 'image') moveBy(item, vertical ? 0 : delta, vertical ? delta : 0);
-  else moveCut(item, delta, recordCut);
+  const along = (d) => [vertical ? 0 : d, vertical ? d : 0];
+  if (target === 'lower') {
+    moveBy(item, ...along(delta));
+  } else if (target === 'upper') {
+    moveBy(item, ...along(-delta));
+    if (frozen) {
+      if (vertical) frozen.rect.y -= delta;
+      else frozen.rect.x -= delta;
+    }
+  } else {
+    moveCut(item, delta, recordCut);
+  }
   draw(frozen);
 }
 
@@ -169,7 +185,7 @@ function describe(item, vertical) {
   return `Overlap ${length} px, cut ${item.seam ? item.seam.pos : 0} px into image ${n}`;
 }
 
-/** Drag in the view: near the cut line it moves the cut, elsewhere the image. */
+/** Drag in the view: near the cut line it moves the cut, elsewhere the image under the pointer. */
 function initDragging() {
   const canvas = $('#adjCanvas');
   let drag = null;
@@ -183,8 +199,12 @@ function initDragging() {
   canvas.addEventListener('pointerdown', (event) => {
     if (!session?.frame) return;
     event.preventDefault();
-    drag = { target: nearCut(event) ? 'cut' : 'image', start: along(event), applied: 0 };
-    drag.frame = session.frame;
+    // What is under the pointer moves: the cut line, or the image on that side of it.
+    const position = along(event);
+    const target = nearCut(event) ? 'cut' : position < session.frame.cut ? 'upper' : 'lower';
+    drag = { target, start: position, applied: 0 };
+    // A copy: moving the upper image shifts this framing during the drag.
+    drag.frame = { ...session.frame, rect: { ...session.frame.rect } };
     if (drag.target === 'cut') {
       // One undo snapshot of the whole mask for the drag, not one per pixel step.
       const { w, h: height } = imageOf(session.item); // a mask is its image's size

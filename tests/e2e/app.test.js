@@ -248,7 +248,7 @@ describe('seam view', () => {
       page.evaluate(() => window.seam.state.items.map((i) => [i.y, i.seam?.pos ?? null]));
     const before = await state();
     await page.click('.seam-chip');
-    await page.click('.adj-btns[data-target=image] .btn:nth-child(2)'); // ↑ 1 px
+    await page.click('.adj-btns[data-target=lower] .btn:nth-child(2)'); // ↑ 1 px
     await page.click('.adj-btns[data-target=cut] .btn:nth-child(4)'); // ↓ 10 px
     await page.click('#adjDone');
     const after = await state();
@@ -258,9 +258,44 @@ describe('seam view', () => {
     expect(await state()).toEqual(before);
 
     await page.click('.seam-chip');
-    await page.click('.adj-btns[data-target=image] .btn:nth-child(1)'); // ↑ 10 px
+    await page.click('.adj-btns[data-target=lower] .btn:nth-child(1)'); // ↑ 10 px
     await page.click('#adjBack');
     expect(await state()).toEqual(before);
+    await page.close();
+  });
+});
+
+describe('seam view dragging', () => {
+  test('moves what is under the pointer: upper image, lower image, or the cut', async () => {
+    const page = await openSite();
+    await addScreenshots(page);
+    // Offset of the lower image from the upper one, and the cut, for the first seam.
+    const seam = () =>
+      page.evaluate(() => {
+        const [upper, lower] = window.seam.state.items;
+        return { offset: lower.y - upper.y, cut: lower.seam?.pos ?? 0 };
+      });
+    await page.click('.seam-chip');
+    const box = await (await page.$('#adjCanvas')).boundingBox();
+    const x = box.x + box.width / 2;
+    const cutY = box.y + box.height / 2; // the view is centred on the cut
+
+    const start = await seam();
+    await drag(page, [x, cutY - 120], [x, cutY - 80]); // the upper image, down
+    const upperMoved = await seam();
+    expect(upperMoved.offset).toBeLessThan(start.offset);
+    expect(upperMoved.cut).toBe(start.cut);
+
+    await drag(page, [x, cutY + 120], [x, cutY + 160]); // the lower image, down
+    const lowerMoved = await seam();
+    expect(lowerMoved.offset).toBeGreaterThan(upperMoved.offset);
+
+    // The view re-centres on the cut after each drag.
+    await drag(page, [x, cutY], [x, cutY + 30]); // the cut line, down
+    expect((await seam()).cut).toBeGreaterThan(lowerMoved.cut);
+
+    await page.click('#adjBack');
+    expect(await seam()).toEqual(start);
     await page.close();
   });
 });
