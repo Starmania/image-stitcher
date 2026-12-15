@@ -28,6 +28,9 @@ python3 -m http.server -d dist 8080
 | `bun run format`     | Format JS, CSS and Rust.                                                  |
 | `bun run check:rust` | `rustfmt` and `clippy -D warnings` on the kernels.                        |
 
+For profiling, `cargo run --release --example bench --manifest-path wasm/Cargo.toml -- <dir>`
+times the kernels natively on raw RGBA files `g1.rgba` and `g2.rgba` (1220 × 2712) in `<dir>`.
+
 The compiled `seam_align.wasm` is committed, so building the site does not need Rust. Rebuild it
 after changing `wasm/src` (`rustup target add wasm32-unknown-unknown` once). End-to-end tests
 look for `chromium`, `chromium-browser` or `google-chrome` on `PATH`; set `CHROME_PATH` otherwise.
