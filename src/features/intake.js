@@ -6,8 +6,8 @@ import { addToLayout } from './placement.js';
 
 const IMAGE_NAME = /\.(png|jpe?g|webp|gif|avif|bmp)$/i;
 
-/** Decode `file` into an <img>, or reject. */
-function decode(file, url) {
+/** Load an image from `url` into an <img>, or reject. */
+function decode(url) {
   const img = new Image();
   return new Promise((resolve, reject) => {
     img.onload = () => (img.naturalWidth ? resolve(img) : reject(new Error('empty image')));
@@ -25,7 +25,7 @@ export async function addFiles(fileList) {
     const url = URL.createObjectURL(file);
     let img;
     try {
-      img = await decode(file, url);
+      img = await decode(url);
     } catch {
       URL.revokeObjectURL(url);
       toast(`Could not read ${file.name}. Use PNG, JPEG, WebP, GIF or AVIF.`);
